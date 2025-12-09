@@ -1,0 +1,1131 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ויזואליזציה אינטראקטיבית של למידה מכונה</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #667eea;
+            font-size: 36px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 18px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .tab {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px 30px;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .tab:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .content-section {
+            display: none;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .content-section.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-title {
+            font-size: 28px;
+            color: #667eea;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        .section-description {
+            color: #666;
+            font-size: 16px;
+            margin-bottom: 25px;
+            text-align: center;
+            line-height: 1.6;
+        }
+
+        .controls {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            color: #555;
+            font-size: 14px;
+        }
+
+        .control-group input,
+        .control-group select,
+        .control-group button {
+            padding: 8px 15px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+        }
+
+        .control-group button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+
+        .control-group button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .canvas-container {
+            background: white;
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        canvas {
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            cursor: crosshair;
+        }
+
+        .info-box {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin-top: 20px;
+            border-right: 4px solid #667eea;
+        }
+
+        .info-box h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .info-box p {
+            color: #666;
+            line-height: 1.6;
+        }
+
+        .neural-network {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 50px;
+            padding: 40px;
+            flex-wrap: wrap;
+        }
+
+        .layer {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .neuron {
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .neuron.active {
+            transform: scale(1.1);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        .connection {
+            position: absolute;
+            height: 2px;
+            background: rgba(102, 126, 234, 0.3);
+            z-index: -1;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .stat-card h4 {
+            font-size: 14px;
+            margin-bottom: 10px;
+            opacity: 0.9;
+        }
+
+        .stat-card .value {
+            font-size: 32px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎯 ויזואליזציה אינטראקטיבית של למידה מכונה</h1>
+            <p>גלה את סוגי הלמידה המכונה השונים באמצעות ויזואליזציות אינטראקטיביות</p>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" onclick="showTab('supervised')">למידה מונחית</div>
+            <div class="tab" onclick="showTab('unsupervised')">למידה לא מונחית</div>
+            <div class="tab" onclick="showTab('reinforcement')">למידה חיזוקית</div>
+            <div class="tab" onclick="showTab('neural')">רשתות נוירונים</div>
+        </div>
+
+        <!-- Supervised Learning -->
+        <div id="supervised" class="content-section active">
+            <h2 class="section-title">למידה מונחית (Supervised Learning)</h2>
+            <p class="section-description">
+                למידה מונחית משתמשת בנתונים מתויגים כדי ללמוד מיפוי בין קלט לפלט.
+                כאן תוכל לראות סיווג (Classification) ורגרסיה (Regression).
+            </p>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label>סוג מודל:</label>
+                    <select id="modelType" onchange="initSupervised()">
+                        <option value="classification">סיווג (Classification)</option>
+                        <option value="regression">רגרסיה (Regression)</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>אלגוריתם:</label>
+                    <select id="algorithm" onchange="initSupervised()">
+                        <option value="linear">ליניארי</option>
+                        <option value="polynomial">פולינומי</option>
+                        <option value="svm">SVM</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <button onclick="addRandomPoints()">הוסף נקודות אקראיות</button>
+                </div>
+                <div class="control-group">
+                    <button onclick="trainModel()">אמן מודל</button>
+                </div>
+                <div class="control-group">
+                    <button onclick="clearCanvas()">נקה</button>
+                </div>
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="supervisedCanvas" width="800" height="500"></canvas>
+            </div>
+
+            <div class="info-box">
+                <h3>📚 הסבר על למידה מונחית:</h3>
+                <p>
+                    <strong>סיווג:</strong> המודל לומד לחלק את הנתונים לקטגוריות. לדוגמה: זיהוי אם תמונה היא חתול או כלב.
+                    <br><strong>רגרסיה:</strong> המודל לומד לחזות ערך רציף. לדוגמה: חיזוי מחיר דירה לפי גודל ומיקום.
+                </p>
+            </div>
+        </div>
+
+        <!-- Unsupervised Learning -->
+        <div id="unsupervised" class="content-section">
+            <h2 class="section-title">למידה לא מונחית (Unsupervised Learning)</h2>
+            <p class="section-description">
+                למידה לא מונחית מוצאת דפוסים בנתונים ללא תוויות. כאן תוכל לראות קיבוץ (Clustering) ו-PCA.
+            </p>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label>סוג אלגוריתם:</label>
+                    <select id="unsupervisedType" onchange="initUnsupervised()">
+                        <option value="kmeans">K-Means Clustering</option>
+                        <option value="pca">PCA - Dimensionality Reduction</option>
+                    </select>
+                </div>
+                <div class="control-group">
+                    <label>מספר אשכולות (K):</label>
+                    <input type="number" id="numClusters" value="3" min="2" max="8" onchange="initUnsupervised()">
+                </div>
+                <div class="control-group">
+                    <button onclick="generateClusters()">צור נתונים</button>
+                </div>
+                <div class="control-group">
+                    <button onclick="runClustering()">הרץ קיבוץ</button>
+                </div>
+                <div class="control-group">
+                    <button onclick="clearUnsupervised()">נקה</button>
+                </div>
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="unsupervisedCanvas" width="800" height="500"></canvas>
+            </div>
+
+            <div class="info-box">
+                <h3>📚 הסבר על למידה לא מונחית:</h3>
+                <p>
+                    <strong>K-Means:</strong> מחלק את הנתונים ל-K אשכולות על בסיס קרבה. שימושי לזיהוי קבוצות בנתונים.
+                    <br><strong>PCA:</strong> מפחית ממדיות תוך שמירה על המידע החשוב ביותר. שימושי לדחיסת נתונים וויזואליזציה.
+                </p>
+            </div>
+        </div>
+
+        <!-- Reinforcement Learning -->
+        <div id="reinforcement" class="content-section">
+            <h2 class="section-title">למידה חיזוקית (Reinforcement Learning)</h2>
+            <p class="section-description">
+                סוכן לומד לפעול בסביבה על ידי קבלת תגמולים או עונשים. כאן תוכל לראות Q-Learning בפעולה.
+            </p>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label>Learning Rate (α):</label>
+                    <input type="range" id="learningRate" min="0.1" max="1" step="0.1" value="0.5" oninput="updateRLParams()">
+                    <span id="lrValue">0.5</span>
+                </div>
+                <div class="control-group">
+                    <label>Discount Factor (γ):</label>
+                    <input type="range" id="discountFactor" min="0.1" max="1" step="0.1" value="0.9" oninput="updateRLParams()">
+                    <span id="dfValue">0.9</span>
+                </div>
+                <div class="control-group">
+                    <label>Exploration (ε):</label>
+                    <input type="range" id="exploration" min="0" max="1" step="0.1" value="0.3" oninput="updateRLParams()">
+                    <span id="epsValue">0.3</span>
+                </div>
+                <div class="control-group">
+                    <button onclick="resetRL()">איפוס</button>
+                </div>
+                <div class="control-group">
+                    <button onclick="trainRL()">אמן (100 שלבים)</button>
+                </div>
+                <div class="control-group">
+                    <button onclick="runEpisode()">הרץ פרק</button>
+                </div>
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="rlCanvas" width="800" height="500"></canvas>
+            </div>
+
+            <div class="stats">
+                <div class="stat-card">
+                    <h4>שלבים</h4>
+                    <div class="value" id="rlSteps">0</div>
+                </div>
+                <div class="stat-card">
+                    <h4>תגמול מצטבר</h4>
+                    <div class="value" id="rlReward">0</div>
+                </div>
+                <div class="stat-card">
+                    <h4>שיעור הצלחה</h4>
+                    <div class="value" id="rlSuccess">0%</div>
+                </div>
+            </div>
+
+            <div class="info-box">
+                <h3>📚 הסבר על למידה חיזוקית:</h3>
+                <p>
+                    הסוכן (הנקודה הכחולה) לומד לנווט במבוך כדי להגיע ליעד (הכוכב הירוק).
+                    הוא מקבל תגמול חיובי כשהוא מגיע ליעד ותגמול שלילי כשהוא פוגע במכשולים.
+                    Q-Learning לומד את הערך של כל פעולה בכל מצב.
+                </p>
+            </div>
+        </div>
+
+        <!-- Neural Networks -->
+        <div id="neural" class="content-section">
+            <h2 class="section-title">רשתות נוירונים (Neural Networks)</h2>
+            <p class="section-description">
+                רשתות נוירונים מחקות את פעולת המוח האנושי באמצעות שכבות של נוירונים מחוברים.
+            </p>
+
+            <div class="controls">
+                <div class="control-group">
+                    <label>מספר שכבות נסתרות:</label>
+                    <input type="number" id="numLayers" value="2" min="1" max="4" onchange="initNeuralNetwork()">
+                </div>
+                <div class="control-group">
+                    <label>נוירונים בשכבה:</label>
+                    <input type="number" id="neuronsPerLayer" value="4" min="2" max="8" onchange="initNeuralNetwork()">
+                </div>
+                <div class="control-group">
+                    <button onclick="initNeuralNetwork()">צור רשת</button>
+                </div>
+                <div class="control-group">
+                    <button onclick="animateForward()">הרץ Forward Pass</button>
+                </div>
+                <div class="control-group">
+                    <button onclick="resetNeuralNetwork()">איפוס</button>
+                </div>
+            </div>
+
+            <div class="canvas-container">
+                <div id="neuralNetworkContainer" class="neural-network"></div>
+            </div>
+
+            <div class="info-box">
+                <h3>📚 הסבר על רשתות נוירונים:</h3>
+                <p>
+                    רשת נוירונים מורכבת משכבות: קלט, שכבות נסתרות, ופלט.
+                    כל נוירון מקבל קלט מהשכבה הקודמת, מחשב סכום משוקלל, ומעביר דרך פונקציית הפעלה.
+                    הרשת לומדת על ידי התאמת המשקולות באמצעות backpropagation.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let supervisedCtx, unsupervisedCtx, rlCtx;
+        let supervisedData = { points: [], model: null, trained: false };
+        let unsupervisedData = { points: [], clusters: [], centroids: [] };
+        let rlData = {
+            grid: [],
+            agent: { x: 1, y: 1 },
+            goal: { x: 18, y: 18 },
+            qTable: {},
+            steps: 0,
+            totalReward: 0,
+            episodes: 0,
+            successes: 0,
+            learningRate: 0.5,
+            discountFactor: 0.9,
+            exploration: 0.3
+        };
+
+        // Initialize canvases
+        window.onload = function() {
+            supervisedCtx = document.getElementById('supervisedCanvas').getContext('2d');
+            unsupervisedCtx = document.getElementById('unsupervisedCanvas').getContext('2d');
+            rlCtx = document.getElementById('rlCanvas').getContext('2d');
+            
+            initSupervised();
+            initUnsupervised();
+            initRL();
+            initNeuralNetwork();
+        };
+
+        // Tab switching
+        function showTab(tabName) {
+            document.querySelectorAll('.content-section').forEach(section => {
+                section.classList.remove('active');
+            });
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.classList.remove('active');
+            });
+            
+            document.getElementById(tabName).classList.add('active');
+            event.target.classList.add('active');
+        }
+
+        // ========== SUPERVISED LEARNING ==========
+        function initSupervised() {
+            supervisedData.points = [];
+            supervisedData.trained = false;
+            drawSupervised();
+        }
+
+        function drawSupervised() {
+            const canvas = supervisedCtx.canvas;
+            supervisedCtx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid
+            supervisedCtx.strokeStyle = '#eee';
+            for (let i = 0; i <= 10; i++) {
+                const x = (canvas.width / 10) * i;
+                const y = (canvas.height / 10) * i;
+                supervisedCtx.beginPath();
+                supervisedCtx.moveTo(x, 0);
+                supervisedCtx.lineTo(x, canvas.height);
+                supervisedCtx.stroke();
+                supervisedCtx.beginPath();
+                supervisedCtx.moveTo(0, y);
+                supervisedCtx.lineTo(canvas.width, y);
+                supervisedCtx.stroke();
+            }
+
+            const modelType = document.getElementById('modelType').value;
+            const algorithm = document.getElementById('algorithm').value;
+
+            // Draw decision boundary or regression line
+            if (supervisedData.trained && supervisedData.points.length > 0) {
+                supervisedCtx.strokeStyle = '#667eea';
+                supervisedCtx.lineWidth = 3;
+                supervisedCtx.beginPath();
+                
+                if (modelType === 'classification') {
+                    // Draw decision boundary
+                    for (let x = 0; x < canvas.width; x += 2) {
+                        for (let y = 0; y < canvas.height; y += 2) {
+                            const px = (x / canvas.width) * 10 - 5;
+                            const py = 5 - (y / canvas.height) * 10;
+                            const prediction = predictClassification(px, py, algorithm);
+                            supervisedCtx.fillStyle = prediction === 1 ? 'rgba(102, 126, 234, 0.1)' : 'rgba(118, 75, 162, 0.1)';
+                            supervisedCtx.fillRect(x, y, 2, 2);
+                        }
+                    }
+                } else {
+                    // Draw regression line
+                    supervisedCtx.beginPath();
+                    for (let x = 0; x < canvas.width; x++) {
+                        const px = (x / canvas.width) * 10 - 5;
+                        const py = predictRegression(px, algorithm);
+                        const y = canvas.height - ((py + 5) / 10) * canvas.height;
+                        if (x === 0) supervisedCtx.moveTo(x, y);
+                        else supervisedCtx.lineTo(x, y);
+                    }
+                    supervisedCtx.stroke();
+                }
+            }
+
+            // Draw points
+            supervisedData.points.forEach(point => {
+                supervisedCtx.fillStyle = point.label === 1 ? '#667eea' : '#764ba2';
+                supervisedCtx.beginPath();
+                const x = ((point.x + 5) / 10) * canvas.width;
+                const y = canvas.height - ((point.y + 5) / 10) * canvas.height;
+                supervisedCtx.arc(x, y, 8, 0, Math.PI * 2);
+                supervisedCtx.fill();
+            });
+        }
+
+        function predictClassification(x, y, algorithm) {
+            if (algorithm === 'linear') {
+                return x + y > 0 ? 1 : -1;
+            } else if (algorithm === 'polynomial') {
+                return (x * x + y * y - 4) > 0 ? 1 : -1;
+            } else { // SVM
+                return Math.abs(x) + Math.abs(y) - 2 > 0 ? 1 : -1;
+            }
+        }
+
+        function predictRegression(x, algorithm) {
+            if (algorithm === 'linear') {
+                return 0.5 * x;
+            } else if (algorithm === 'polynomial') {
+                return 0.1 * x * x + 0.3 * x;
+            } else { // SVM-like
+                return 0.3 * Math.sin(x) + 0.2 * x;
+            }
+        }
+
+        function addRandomPoints() {
+            const modelType = document.getElementById('modelType').value;
+            const canvas = supervisedCtx.canvas;
+            
+            for (let i = 0; i < 20; i++) {
+                const x = (Math.random() * 10) - 5;
+                const y = (Math.random() * 10) - 5;
+                let label;
+                
+                if (modelType === 'classification') {
+                    const algorithm = document.getElementById('algorithm').value;
+                    label = predictClassification(x, y, algorithm) > 0 ? 1 : -1;
+                    // Add some noise
+                    if (Math.random() < 0.1) label *= -1;
+                } else {
+                    const algorithm = document.getElementById('algorithm').value;
+                    const trueY = predictRegression(x, algorithm);
+                    label = trueY + (Math.random() - 0.5) * 2;
+                }
+                
+                supervisedData.points.push({ x, y, label });
+            }
+            drawSupervised();
+        }
+
+        function trainModel() {
+            if (supervisedData.points.length === 0) {
+                alert('הוסף נקודות לפני אימון המודל');
+                return;
+            }
+            supervisedData.trained = true;
+            drawSupervised();
+        }
+
+        function clearCanvas() {
+            supervisedData.points = [];
+            supervisedData.trained = false;
+            drawSupervised();
+        }
+
+        // Click to add points
+        document.getElementById('supervisedCanvas').addEventListener('click', function(e) {
+            const canvas = this;
+            const rect = canvas.getBoundingClientRect();
+            const x = ((e.clientX - rect.left) / canvas.width) * 10 - 5;
+            const y = 5 - ((e.clientY - rect.top) / canvas.height) * 10;
+            const modelType = document.getElementById('modelType').value;
+            
+            if (modelType === 'classification') {
+                const label = e.shiftKey ? -1 : 1;
+                supervisedData.points.push({ x, y, label });
+            } else {
+                const algorithm = document.getElementById('algorithm').value;
+                const trueY = predictRegression(x, algorithm);
+                supervisedData.points.push({ x, y, label: trueY + (Math.random() - 0.5) * 0.5 });
+            }
+            drawSupervised();
+        });
+
+        // ========== UNSUPERVISED LEARNING ==========
+        function initUnsupervised() {
+            unsupervisedData.points = [];
+            unsupervisedData.clusters = [];
+            unsupervisedData.centroids = [];
+            drawUnsupervised();
+        }
+
+        function generateClusters() {
+            const canvas = unsupervisedCtx.canvas;
+            unsupervisedData.points = [];
+            const k = parseInt(document.getElementById('numClusters').value);
+            
+            // Generate k clusters
+            for (let i = 0; i < k; i++) {
+                const centerX = Math.random() * canvas.width;
+                const centerY = Math.random() * canvas.height;
+                for (let j = 0; j < 30; j++) {
+                    const angle = Math.random() * Math.PI * 2;
+                    const radius = Math.random() * 80;
+                    unsupervisedData.points.push({
+                        x: centerX + Math.cos(angle) * radius,
+                        y: centerY + Math.sin(angle) * radius
+                    });
+                }
+            }
+            drawUnsupervised();
+        }
+
+        function runClustering() {
+            if (unsupervisedData.points.length === 0) {
+                alert('צור נתונים לפני הרצת קיבוץ');
+                return;
+            }
+            
+            const k = parseInt(document.getElementById('numClusters').value);
+            const type = document.getElementById('unsupervisedType').value;
+            
+            if (type === 'kmeans') {
+                kMeansClustering(k);
+            } else {
+                drawPCA();
+            }
+        }
+
+        function kMeansClustering(k) {
+            const canvas = unsupervisedCtx.canvas;
+            const points = unsupervisedData.points;
+            
+            // Initialize centroids randomly
+            let centroids = [];
+            for (let i = 0; i < k; i++) {
+                centroids.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height
+                });
+            }
+            
+            // K-means iterations
+            for (let iter = 0; iter < 20; iter++) {
+                // Assign points to nearest centroid
+                const clusters = Array(k).fill().map(() => []);
+                points.forEach(point => {
+                    let minDist = Infinity;
+                    let nearestCluster = 0;
+                    centroids.forEach((centroid, idx) => {
+                        const dist = Math.sqrt(
+                            Math.pow(point.x - centroid.x, 2) + 
+                            Math.pow(point.y - centroid.y, 2)
+                        );
+                        if (dist < minDist) {
+                            minDist = dist;
+                            nearestCluster = idx;
+                        }
+                    });
+                    clusters[nearestCluster].push(point);
+                });
+                
+                // Update centroids
+                centroids = centroids.map((centroid, idx) => {
+                    if (clusters[idx].length === 0) return centroid;
+                    const sumX = clusters[idx].reduce((sum, p) => sum + p.x, 0);
+                    const sumY = clusters[idx].reduce((sum, p) => sum + p.y, 0);
+                    return {
+                        x: sumX / clusters[idx].length,
+                        y: sumY / clusters[idx].length
+                    };
+                });
+            }
+            
+            unsupervisedData.centroids = centroids;
+            drawUnsupervised();
+        }
+
+        function drawPCA() {
+            // Simplified PCA visualization
+            const canvas = unsupervisedCtx.canvas;
+            const points = unsupervisedData.points;
+            
+            // Calculate principal components (simplified)
+            const meanX = points.reduce((sum, p) => sum + p.x, 0) / points.length;
+            const meanY = points.reduce((sum, p) => sum + p.y, 0) / points.length;
+            
+            // Draw principal component lines
+            unsupervisedCtx.strokeStyle = '#667eea';
+            unsupervisedCtx.lineWidth = 3;
+            unsupervisedCtx.beginPath();
+            unsupervisedCtx.moveTo(meanX - 200, meanY - 200);
+            unsupervisedCtx.lineTo(meanX + 200, meanY + 200);
+            unsupervisedCtx.stroke();
+            
+            unsupervisedCtx.strokeStyle = '#764ba2';
+            unsupervisedCtx.beginPath();
+            unsupervisedCtx.moveTo(meanX - 200, meanY + 200);
+            unsupervisedCtx.lineTo(meanX + 200, meanY - 200);
+            unsupervisedCtx.stroke();
+            
+            drawUnsupervised();
+        }
+
+        function drawUnsupervised() {
+            const canvas = unsupervisedCtx.canvas;
+            unsupervisedCtx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            const type = document.getElementById('unsupervisedType').value;
+            const colors = ['#667eea', '#764ba2', '#f093fb', '#4facfe', '#43e97b', '#fa709a', '#fee140', '#30cfd0'];
+            
+            // Draw points
+            unsupervisedData.points.forEach((point, idx) => {
+                let color = '#999';
+                if (unsupervisedData.centroids.length > 0) {
+                    let minDist = Infinity;
+                    let nearestCentroid = 0;
+                    unsupervisedData.centroids.forEach((centroid, cIdx) => {
+                        const dist = Math.sqrt(
+                            Math.pow(point.x - centroid.x, 2) + 
+                            Math.pow(point.y - centroid.y, 2)
+                        );
+                        if (dist < minDist) {
+                            minDist = dist;
+                            nearestCentroid = cIdx;
+                        }
+                    });
+                    color = colors[nearestCentroid % colors.length];
+                }
+                
+                unsupervisedCtx.fillStyle = color;
+                unsupervisedCtx.beginPath();
+                unsupervisedCtx.arc(point.x, point.y, 5, 0, Math.PI * 2);
+                unsupervisedCtx.fill();
+            });
+            
+            // Draw centroids
+            unsupervisedData.centroids.forEach((centroid, idx) => {
+                unsupervisedCtx.fillStyle = colors[idx % colors.length];
+                unsupervisedCtx.beginPath();
+                unsupervisedCtx.arc(centroid.x, centroid.y, 15, 0, Math.PI * 2);
+                unsupervisedCtx.fill();
+                unsupervisedCtx.strokeStyle = 'white';
+                unsupervisedCtx.lineWidth = 3;
+                unsupervisedCtx.stroke();
+            });
+        }
+
+        function clearUnsupervised() {
+            initUnsupervised();
+        }
+
+        // ========== REINFORCEMENT LEARNING ==========
+        function initRL() {
+            const canvas = rlCtx.canvas;
+            const gridSize = 20;
+            const cellSize = canvas.width / gridSize;
+            
+            // Initialize grid (0 = empty, 1 = obstacle, 2 = goal)
+            rlData.grid = [];
+            for (let y = 0; y < gridSize; y++) {
+                rlData.grid[y] = [];
+                for (let x = 0; x < gridSize; x++) {
+                    if (x === 0 || y === 0 || x === gridSize - 1 || y === gridSize - 1) {
+                        rlData.grid[y][x] = 1; // Walls
+                    } else if (Math.random() < 0.15 && !(x === 1 && y === 1) && !(x === gridSize - 2 && y === gridSize - 2)) {
+                        rlData.grid[y][x] = 1; // Random obstacles
+                    } else {
+                        rlData.grid[y][x] = 0;
+                    }
+                }
+            }
+            
+            rlData.grid[gridSize - 2][gridSize - 2] = 2; // Goal
+            rlData.agent = { x: 1, y: 1 };
+            rlData.qTable = {};
+            
+            drawRL();
+        }
+
+        function drawRL() {
+            const canvas = rlCtx.canvas;
+            const gridSize = 20;
+            const cellSize = canvas.width / gridSize;
+            
+            rlCtx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grid
+            for (let y = 0; y < gridSize; y++) {
+                for (let x = 0; x < gridSize; x++) {
+                    rlCtx.fillStyle = rlData.grid[y][x] === 1 ? '#333' : 
+                                      rlData.grid[y][x] === 2 ? '#43e97b' : '#fff';
+                    rlCtx.fillRect(x * cellSize, y * cellSize, cellSize - 1, cellSize - 1);
+                    
+                    if (rlData.grid[y][x] === 2) {
+                        // Draw star
+                        rlCtx.fillStyle = '#fff';
+                        rlCtx.font = '20px Arial';
+                        rlCtx.textAlign = 'center';
+                        rlCtx.fillText('⭐', x * cellSize + cellSize / 2, y * cellSize + cellSize / 2 + 7);
+                    }
+                }
+            }
+            
+            // Draw agent
+            rlCtx.fillStyle = '#667eea';
+            rlCtx.beginPath();
+            rlCtx.arc(
+                rlData.agent.x * cellSize + cellSize / 2,
+                rlData.agent.y * cellSize + cellSize / 2,
+                cellSize / 3,
+                0,
+                Math.PI * 2
+            );
+            rlCtx.fill();
+        }
+
+        function getState() {
+            return `${rlData.agent.x},${rlData.agent.y}`;
+        }
+
+        function getQValue(state, action) {
+            const key = `${state}-${action}`;
+            return rlData.qTable[key] || 0;
+        }
+
+        function setQValue(state, action, value) {
+            const key = `${state}-${action}`;
+            rlData.qTable[key] = value;
+        }
+
+        function getReward(x, y) {
+            if (rlData.grid[y][x] === 2) return 100; // Goal
+            if (rlData.grid[y][x] === 1) return -10; // Obstacle
+            return -1; // Step penalty
+        }
+
+        function getNextState(x, y, action) {
+            const actions = { 0: [0, -1], 1: [1, 0], 2: [0, 1], 3: [-1, 0] }; // Up, Right, Down, Left
+            const [dx, dy] = actions[action];
+            const newX = x + dx;
+            const newY = y + dy;
+            
+            if (newX < 0 || newX >= 20 || newY < 0 || newY >= 20 || rlData.grid[newY][newX] === 1) {
+                return { x, y }; // Stay in place if invalid
+            }
+            return { x: newX, y: newY };
+        }
+
+        function chooseAction(state) {
+            if (Math.random() < rlData.exploration) {
+                return Math.floor(Math.random() * 4); // Explore
+            }
+            
+            // Exploit
+            let bestAction = 0;
+            let bestValue = getQValue(state, 0);
+            for (let a = 1; a < 4; a++) {
+                const value = getQValue(state, a);
+                if (value > bestValue) {
+                    bestValue = value;
+                    bestAction = a;
+                }
+            }
+            return bestAction;
+        }
+
+        function trainRL() {
+            for (let i = 0; i < 100; i++) {
+                const state = getState();
+                const action = chooseAction(state);
+                const nextStateObj = getNextState(rlData.agent.x, rlData.agent.y, action);
+                const reward = getReward(nextStateObj.x, nextStateObj.y);
+                
+                const nextState = `${nextStateObj.x},${nextStateObj.y}`;
+                const maxNextQ = Math.max(...[0, 1, 2, 3].map(a => getQValue(nextState, a)));
+                
+                const currentQ = getQValue(state, action);
+                const newQ = currentQ + rlData.learningRate * (reward + rlData.discountFactor * maxNextQ - currentQ);
+                setQValue(state, action, newQ);
+                
+                rlData.agent = nextStateObj;
+                rlData.steps++;
+                rlData.totalReward += reward;
+                
+                if (rlData.grid[nextStateObj.y][nextStateObj.x] === 2) {
+                    rlData.successes++;
+                    rlData.episodes++;
+                    rlData.agent = { x: 1, y: 1 };
+                }
+            }
+            
+            drawRL();
+            updateRLStats();
+        }
+
+        function runEpisode() {
+            rlData.agent = { x: 1, y: 1 };
+            let steps = 0;
+            const maxSteps = 200;
+            
+            const interval = setInterval(() => {
+                const state = getState();
+                const action = chooseAction(state);
+                const nextStateObj = getNextState(rlData.agent.x, rlData.agent.y, action);
+                const reward = getReward(nextStateObj.x, nextStateObj.y);
+                
+                rlData.agent = nextStateObj;
+                rlData.steps++;
+                rlData.totalReward += reward;
+                steps++;
+                
+                drawRL();
+                
+                if (rlData.grid[nextStateObj.y][nextStateObj.x] === 2 || steps >= maxSteps) {
+                    if (rlData.grid[nextStateObj.y][nextStateObj.x] === 2) {
+                        rlData.successes++;
+                    }
+                    rlData.episodes++;
+                    clearInterval(interval);
+                    updateRLStats();
+                }
+            }, 100);
+        }
+
+        function updateRLParams() {
+            rlData.learningRate = parseFloat(document.getElementById('learningRate').value);
+            rlData.discountFactor = parseFloat(document.getElementById('discountFactor').value);
+            rlData.exploration = parseFloat(document.getElementById('exploration').value);
+            
+            document.getElementById('lrValue').textContent = rlData.learningRate;
+            document.getElementById('dfValue').textContent = rlData.discountFactor;
+            document.getElementById('epsValue').textContent = rlData.exploration;
+        }
+
+        function updateRLStats() {
+            document.getElementById('rlSteps').textContent = rlData.steps;
+            document.getElementById('rlReward').textContent = rlData.totalReward;
+            const successRate = rlData.episodes > 0 ? Math.round((rlData.successes / rlData.episodes) * 100) : 0;
+            document.getElementById('rlSuccess').textContent = successRate + '%';
+        }
+
+        function resetRL() {
+            rlData.steps = 0;
+            rlData.totalReward = 0;
+            rlData.episodes = 0;
+            rlData.successes = 0;
+            rlData.qTable = {};
+            initRL();
+            updateRLStats();
+        }
+
+        // ========== NEURAL NETWORKS ==========
+        function initNeuralNetwork() {
+            const container = document.getElementById('neuralNetworkContainer');
+            container.innerHTML = '';
+            
+            const numLayers = parseInt(document.getElementById('numLayers').value);
+            const neuronsPerLayer = parseInt(document.getElementById('neuronsPerLayer').value);
+            
+            // Input layer
+            const inputLayer = document.createElement('div');
+            inputLayer.className = 'layer';
+            inputLayer.innerHTML = '<div style="text-align: center; margin-bottom: 10px; font-weight: bold; color: #667eea;">קלט</div>';
+            for (let i = 0; i < 3; i++) {
+                const neuron = document.createElement('div');
+                neuron.className = 'neuron';
+                neuron.textContent = 'I' + (i + 1);
+                neuron.id = `input-${i}`;
+                inputLayer.appendChild(neuron);
+            }
+            container.appendChild(inputLayer);
+            
+            // Hidden layers
+            for (let l = 0; l < numLayers; l++) {
+                const layer = document.createElement('div');
+                layer.className = 'layer';
+                layer.innerHTML = `<div style="text-align: center; margin-bottom: 10px; font-weight: bold; color: #667eea;">שכבה ${l + 1}</div>`;
+                for (let i = 0; i < neuronsPerLayer; i++) {
+                    const neuron = document.createElement('div');
+                    neuron.className = 'neuron';
+                    neuron.textContent = 'H' + (l + 1) + (i + 1);
+                    neuron.id = `hidden-${l}-${i}`;
+                    layer.appendChild(neuron);
+                }
+                container.appendChild(layer);
+            }
+            
+            // Output layer
+            const outputLayer = document.createElement('div');
+            outputLayer.className = 'layer';
+            outputLayer.innerHTML = '<div style="text-align: center; margin-bottom: 10px; font-weight: bold; color: #667eea;">פלט</div>';
+            for (let i = 0; i < 2; i++) {
+                const neuron = document.createElement('div');
+                neuron.className = 'neuron';
+                neuron.textContent = 'O' + (i + 1);
+                neuron.id = `output-${i}`;
+                outputLayer.appendChild(neuron);
+            }
+            container.appendChild(outputLayer);
+        }
+
+        function animateForward() {
+            const numLayers = parseInt(document.getElementById('numLayers').value);
+            const neuronsPerLayer = parseInt(document.getElementById('neuronsPerLayer').value);
+            
+            // Reset all neurons
+            document.querySelectorAll('.neuron').forEach(n => n.classList.remove('active'));
+            
+            // Animate input layer
+            setTimeout(() => {
+                for (let i = 0; i < 3; i++) {
+                    setTimeout(() => {
+                        document.getElementById(`input-${i}`).classList.add('active');
+                    }, i * 200);
+                }
+            }, 100);
+            
+            // Animate hidden layers
+            for (let l = 0; l < numLayers; l++) {
+                setTimeout(() => {
+                    for (let i = 0; i < neuronsPerLayer; i++) {
+                        setTimeout(() => {
+                            document.getElementById(`hidden-${l}-${i}`).classList.add('active');
+                        }, i * 100);
+                    }
+                }, 1000 + l * 800);
+            }
+            
+            // Animate output layer
+            setTimeout(() => {
+                for (let i = 0; i < 2; i++) {
+                    setTimeout(() => {
+                        document.getElementById(`output-${i}`).classList.add('active');
+                    }, i * 200);
+                }
+            }, 1000 + numLayers * 800 + 500);
+            
+            // Reset after animation
+            setTimeout(() => {
+                document.querySelectorAll('.neuron').forEach(n => n.classList.remove('active'));
+            }, 1000 + numLayers * 800 + 1500);
+        }
+
+        function resetNeuralNetwork() {
+            document.querySelectorAll('.neuron').forEach(n => n.classList.remove('active'));
+        }
+    </script>
+</body>
+</html>

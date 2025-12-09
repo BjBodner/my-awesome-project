@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ויזואליזציה של קיפול חלבונים</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            overflow: hidden;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            overflow-y: auto;
+            box-shadow: 2px 0 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar h1 {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #667eea;
+            text-align: center;
+        }
+
+        .control-group {
+            margin-bottom: 20px;
+        }
+
+        .control-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #555;
+        }
+
+        .control-group input[type="range"] {
+            width: 100%;
+            margin-bottom: 5px;
+        }
+
+        .control-group input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+
+        .control-group select {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            margin-bottom: 10px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .value-display {
+            display: inline-block;
+            margin-left: 10px;
+            font-weight: 600;
+            color: #667eea;
+        }
+
+        .canvas-container {
+            flex: 1;
+            position: relative;
+            background: #1a1a2e;
+        }
+
+        #canvas {
+            width: 100%;
+            height: 100%;
+            display: block;
+        }
+
+        .info-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 14px;
+            max-width: 250px;
+        }
+
+        .info-panel h3 {
+            margin-bottom: 10px;
+            color: #667eea;
+        }
+
+        .info-panel p {
+            margin-bottom: 5px;
+            line-height: 1.6;
+        }
+
+        .color-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+
+        .color-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 12px;
+        }
+
+        .color-box {
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            border: 1px solid #ddd;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="sidebar">
+            <h1>🧬 קיפול חלבונים</h1>
+            
+            <div class="control-group">
+                <label>דגם חלבון:
+                    <select id="proteinSelect">
+                        <option value="helix">סליל אלפא (Alpha Helix)</option>
+                        <option value="sheet">גיליון בטא (Beta Sheet)</option>
+                        <option value="random">מבנה אקראי</option>
+                        <option value="custom">מותאם אישית</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="control-group">
+                <label>מספר חומצות אמינו:
+                    <input type="number" id="aminoAcidCount" value="50" min="10" max="200">
+                </label>
+            </div>
+
+            <div class="control-group">
+                <label>מהירות אנימציה:
+                    <input type="range" id="animationSpeed" min="0.1" max="5" step="0.1" value="1">
+                    <span class="value-display" id="speedValue">1.0x</span>
+                </label>
+            </div>
+
+            <div class="control-group">
+                <label>גודל חלקיקים:
+                    <input type="range" id="particleSize" min="0.3" max="2" step="0.1" value="0.8">
+                    <span class="value-display" id="sizeValue">0.8</span>
+                </label>
+            </div>
+
+            <div class="control-group">
+                <label>צבע לפי:
+                    <select id="colorScheme">
+                        <option value="type">סוג חומצת אמינו</option>
+                        <option value="position">מיקום ברצף</option>
+                        <option value="energy">אנרגיה</option>
+                    </select>
+                </label>
+            </div>
+
+            <div class="control-group">
+                <label>הצג קשרים:
+                    <input type="checkbox" id="showBonds" checked>
+                </label>
+            </div>
+
+            <div class="control-group">
+                <label>הצג מבנה משני:
+                    <input type="checkbox" id="showSecondary" checked>
+                </label>
+            </div>
+
+            <button id="playPauseBtn">▶ התחל אנימציה</button>
+            <button id="resetBtn">🔄 איפוס</button>
+            <button id="randomBtn">🎲 חלבון אקראי</button>
+
+            <div class="control-group" style="margin-top: 20px;">
+                <label>מידע:</label>
+                <div class="color-legend">
+                    <div class="color-item">
+                        <div class="color-box" style="background: #ff6b6b;"></div>
+                        <span>חומציות</span>
+                    </div>
+                    <div class="color-item">
+                        <div class="color-box" style="background: #4ecdc4;"></div>
+                        <span>בסיסיות</span>
+                    </div>
+                    <div class="color-item">
+                        <div class="color-box" style="background: #ffe66d;"></div>
+                        <span>פולריות</span>
+                    </div>
+                    <div class="color-item">
+                        <div class="color-box" style="background: #95e1d3;"></div>
+                        <span>הידרופוביות</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="canvas"></canvas>
+            <div class="info-panel">
+                <h3>מידע על המבנה</h3>
+                <p id="structureInfo">ממתין להתחלה...</p>
+                <p id="energyInfo">אנרגיה: -</p>
+                <p id="timeInfo">זמן: 0.0s</p>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script>
+        // קבועים
+        const AMINO_ACIDS = {
+            'A': { name: 'Alanine', type: 'hydrophobic', color: 0x95e1d3 },
+            'R': { name: 'Arginine', type: 'basic', color: 0x4ecdc4 },
+            'N': { name: 'Asparagine', type: 'polar', color: 0xffe66d },
+            'D': { name: 'Aspartic Acid', type: 'acidic', color: 0xff6b6b },
+            'C': { name: 'Cysteine', type: 'polar', color: 0xffe66d },
+            'Q': { name: 'Glutamine', type: 'polar', color: 0xffe66d },
+            'E': { name: 'Glutamic Acid', type: 'acidic', color: 0xff6b6b },
+            'G': { name: 'Glycine', type: 'special', color: 0xcccccc },
+            'H': { name: 'Histidine', type: 'basic', color: 0x4ecdc4 },
+            'I': { name: 'Isoleucine', type: 'hydrophobic', color: 0x95e1d3 },
+            'L': { name: 'Leucine', type: 'hydrophobic', color: 0x95e1d3 },
+            'K': { name: 'Lysine', type: 'basic', color: 0x4ecdc4 },
+            'M': { name: 'Methionine', type: 'hydrophobic', color: 0x95e1d3 },
+            'F': { name: 'Phenylalanine', type: 'hydrophobic', color: 0x95e1d3 },
+            'P': { name: 'Proline', type: 'special', color: 0xcccccc },
+            'S': { name: 'Serine', type: 'polar', color: 0xffe66d },
+            'T': { name: 'Threonine', type: 'polar', color: 0xffe66d },
+            'W': { name: 'Tryptophan', type: 'hydrophobic', color: 0x95e1d3 },
+            'Y': { name: 'Tyrosine', type: 'polar', color: 0xffe66d },
+            'V': { name: 'Valine', type: 'hydrophobic', color: 0x95e1d3 }
+        };
+
+        // משתנים גלובליים
+        let scene, camera, renderer, controls;
+        let protein = [];
+        let bonds = [];
+        let isAnimating = false;
+        let animationTime = 0;
+        let currentStructure = 'helix';
+        let mouseX = 0, mouseY = 0;
+        let isMouseDown = false;
+
+        // אתחול
+        function init() {
+            // יצירת סצנה
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x1a1a2e);
+
+            // יצירת מצלמה
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            camera.position.set(0, 0, 50);
+
+            // יצירת renderer
+            const canvas = document.getElementById('canvas');
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
+            renderer.setSize(canvas.parentElement.clientWidth, canvas.parentElement.clientHeight);
+            renderer.shadowMap.enabled = true;
+
+            // תאורה
+            const ambientLight = new THREE.AmbientLight(0xffffff, 0.6);
+            scene.add(ambientLight);
+
+            const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+            directionalLight.position.set(50, 50, 50);
+            directionalLight.castShadow = true;
+            scene.add(directionalLight);
+
+            const pointLight = new THREE.PointLight(0x667eea, 0.5);
+            pointLight.position.set(-50, -50, 50);
+            scene.add(pointLight);
+
+            // יצירת חלבון ראשוני
+            createProtein(50, 'helix');
+
+            // אירועי עכבר
+            canvas.addEventListener('mousedown', onMouseDown);
+            canvas.addEventListener('mousemove', onMouseMove);
+            canvas.addEventListener('mouseup', onMouseUp);
+            canvas.addEventListener('wheel', onWheel);
+
+            // אירועי UI
+            document.getElementById('playPauseBtn').addEventListener('click', toggleAnimation);
+            document.getElementById('resetBtn').addEventListener('click', resetProtein);
+            document.getElementById('randomBtn').addEventListener('click', randomProtein);
+            document.getElementById('proteinSelect').addEventListener('change', (e) => {
+                currentStructure = e.target.value;
+                createProtein(parseInt(document.getElementById('aminoAcidCount').value), currentStructure);
+            });
+            document.getElementById('aminoAcidCount').addEventListener('change', (e) => {
+                createProtein(parseInt(e.target.value), currentStructure);
+            });
+            document.getElementById('animationSpeed').addEventListener('input', (e) => {
+                document.getElementById('speedValue').textContent = parseFloat(e.target.value).toFixed(1) + 'x';
+            });
+            document.getElementById('particleSize').addEventListener('input', (e) => {
+                const size = parseFloat(e.target.value);
+                document.getElementById('sizeValue').textContent = size.toFixed(1);
+                updateParticleSize(size);
+            });
+            document.getElementById('colorScheme').addEventListener('change', updateColors);
+            document.getElementById('showBonds').addEventListener('change', (e) => {
+                bonds.forEach(bond => bond.visible = e.target.checked);
+            });
+            document.getElementById('showSecondary').addEventListener('change', updateSecondaryStructure);
+
+            // התאמה לגודל חלון
+            window.addEventListener('resize', onWindowResize);
+
+            // התחלת אנימציה
+            animate();
+        }
+
+        // יצירת חלבון
+        function createProtein(count, structureType) {
+            // ניקוי חלבון קיים
+            protein.forEach(particle => scene.remove(particle));
+            bonds.forEach(bond => scene.remove(bond));
+            protein = [];
+            bonds = [];
+            animationTime = 0;
+
+            // יצירת רצף חומצות אמינו
+            const sequence = generateSequence(count, structureType);
+            
+            // יצירת חלקיקים
+            const positions = generateStructure(count, structureType);
+            
+            sequence.forEach((aa, i) => {
+                const geometry = new THREE.SphereGeometry(0.8, 16, 16);
+                const material = new THREE.MeshPhongMaterial({
+                    color: AMINO_ACIDS[aa].color,
+                    emissive: AMINO_ACIDS[aa].color,
+                    emissiveIntensity: 0.2,
+                    shininess: 100
+                });
+                const sphere = new THREE.Mesh(geometry, material);
+                sphere.position.set(positions[i].x, positions[i].y, positions[i].z);
+                sphere.castShadow = true;
+                sphere.receiveShadow = true;
+                sphere.userData = { index: i, aminoAcid: aa, originalPos: positions[i] };
+                scene.add(sphere);
+                protein.push(sphere);
+            });
+
+            // יצירת קשרים
+            if (document.getElementById('showBonds').checked) {
+                for (let i = 0; i < protein.length - 1; i++) {
+                    const bond = createBond(protein[i].position, protein[i + 1].position);
+                    scene.add(bond);
+                    bonds.push(bond);
+                }
+            }
+
+            updateInfo();
+        }
+
+        // יצירת רצף חומצות אמינו
+        function generateSequence(count, structureType) {
+            const acids = Object.keys(AMINO_ACIDS);
+            const sequence = [];
+            
+            if (structureType === 'helix') {
+                // רצף מתאים לסליל אלפא
+                const helixAcids = ['A', 'L', 'E', 'R', 'K', 'Q', 'D', 'N'];
+                for (let i = 0; i < count; i++) {
+                    sequence.push(helixAcids[i % helixAcids.length]);
+                }
+            } else if (structureType === 'sheet') {
+                // רצף מתאים לגיליון בטא
+                const sheetAcids = ['V', 'I', 'F', 'Y', 'T', 'S', 'G', 'A'];
+                for (let i = 0; i < count; i++) {
+                    sequence.push(sheetAcids[i % sheetAcids.length]);
+                }
+            } else {
+                // אקראי
+                for (let i = 0; i < count; i++) {
+                    sequence.push(acids[Math.floor(Math.random() * acids.length)]);
+                }
+            }
+            
+            return sequence;
+        }
+
+        // יצירת מבנה תלת מימדי
+        function generateStructure(count, structureType) {
+            const positions = [];
+            const radius = 2;
+            
+            if (structureType === 'helix') {
+                // סליל אלפא
+                for (let i = 0; i < count; i++) {
+                    const angle = i * 0.5;
+                    const height = i * 0.3;
+                    positions.push({
+                        x: radius * Math.cos(angle),
+                        y: height,
+                        z: radius * Math.sin(angle)
+                    });
+                }
+            } else if (structureType === 'sheet') {
+                // גיליון בטא
+                for (let i = 0; i < count; i++) {
+                    const x = i * 0.5;
+                    const y = Math.sin(i * 0.3) * 2;
+                    const z = Math.cos(i * 0.3) * 2;
+                    positions.push({ x, y, z });
+                }
+            } else {
+                // מבנה אקראי/מקופל
+                for (let i = 0; i < count; i++) {
+                    const angle1 = Math.random() * Math.PI * 2;
+                    const angle2 = Math.random() * Math.PI * 2;
+                    const r = 1 + Math.random() * 3;
+                    positions.push({
+                        x: r * Math.sin(angle1) * Math.cos(angle2),
+                        y: r * Math.sin(angle1) * Math.sin(angle2),
+                        z: r * Math.cos(angle1)
+                    });
+                }
+            }
+            
+            return positions;
+        }
+
+        // יצירת קשר בין חלקיקים
+        function createBond(pos1, pos2) {
+            const distance = pos1.distanceTo(pos2);
+            const geometry = new THREE.CylinderGeometry(0.1, 0.1, distance, 8);
+            const material = new THREE.MeshPhongMaterial({
+                color: 0x888888,
+                transparent: true,
+                opacity: 0.6
+            });
+            const cylinder = new THREE.Mesh(geometry, material);
+            
+            const midPoint = new THREE.Vector3().addVectors(pos1, pos2).multiplyScalar(0.5);
+            cylinder.position.copy(midPoint);
+            cylinder.lookAt(pos2);
+            cylinder.rotateX(Math.PI / 2);
+            
+            return cylinder;
+        }
+
+        // עדכון קשרים
+        function updateBonds() {
+            bonds.forEach((bond, i) => {
+                if (i < protein.length - 1) {
+                    const pos1 = protein[i].position;
+                    const pos2 = protein[i + 1].position;
+                    const distance = pos1.distanceTo(pos2);
+                    
+                    bond.geometry.dispose();
+                    bond.geometry = new THREE.CylinderGeometry(0.1, 0.1, distance, 8);
+                    
+                    const midPoint = new THREE.Vector3().addVectors(pos1, pos2).multiplyScalar(0.5);
+                    bond.position.copy(midPoint);
+                    bond.lookAt(pos2);
+                    bond.rotateX(Math.PI / 2);
+                }
+            });
+        }
+
+        // אנימציה של קיפול
+        function animateFolding(deltaTime) {
+            if (!isAnimating) return;
+            
+            animationTime += deltaTime * parseFloat(document.getElementById('animationSpeed').value);
+            
+            protein.forEach((particle, i) => {
+                const originalPos = particle.userData.originalPos;
+                const t = Math.min(animationTime / 10, 1); // 10 שניות לקיפול מלא
+                
+                // סימולציה של קיפול - מעבר ממבנה מורחב למקופל
+                const foldedX = originalPos.x * (1 - t * 0.7) + Math.sin(i * 0.3) * t * 2;
+                const foldedY = originalPos.y * (1 - t * 0.5) + Math.cos(i * 0.2) * t * 1.5;
+                const foldedZ = originalPos.z * (1 - t * 0.6) + Math.sin(i * 0.4) * t * 1.8;
+                
+                particle.position.x = THREE.MathUtils.lerp(originalPos.x, foldedX, t);
+                particle.position.y = THREE.MathUtils.lerp(originalPos.y, foldedY, t);
+                particle.position.z = THREE.MathUtils.lerp(originalPos.z, foldedZ, t);
+            });
+            
+            updateBonds();
+            updateInfo();
+        }
+
+        // עדכון צבעים
+        function updateColors() {
+            const scheme = document.getElementById('colorScheme').value;
+            
+            protein.forEach((particle, i) => {
+                let color;
+                if (scheme === 'type') {
+                    color = AMINO_ACIDS[particle.userData.aminoAcid].color;
+                } else if (scheme === 'position') {
+                    const hue = (i / protein.length) * 360;
+                    color = new THREE.Color().setHSL(hue / 360, 0.7, 0.5).getHex();
+                } else { // energy
+                    const energy = Math.sin(i * 0.1 + animationTime) * 0.5 + 0.5;
+                    color = new THREE.Color().lerpColors(
+                        new THREE.Color(0x0000ff),
+                        new THREE.Color(0xff0000),
+                        energy
+                    ).getHex();
+                }
+                
+                particle.material.color.setHex(color);
+                particle.material.emissive.setHex(color);
+            });
+        }
+
+        // עדכון גודל חלקיקים
+        function updateParticleSize(size) {
+            protein.forEach(particle => {
+                particle.geometry.dispose();
+                particle.geometry = new THREE.SphereGeometry(size, 16, 16);
+            });
+        }
+
+        // עדכון מבנה משני
+        function updateSecondaryStructure() {
+            const show = document.getElementById('showSecondary').checked;
+            // כאן ניתן להוסיף הדגשה של מבנים משניים
+        }
+
+        // עדכון מידע
+        function updateInfo() {
+            const info = document.getElementById('structureInfo');
+            const energyInfo = document.getElementById('energyInfo');
+            const timeInfo = document.getElementById('timeInfo');
+            
+            info.textContent = `חומצות אמינו: ${protein.length}`;
+            energyInfo.textContent = `אנרגיה: ${(-protein.length * 2.5).toFixed(2)} kcal/mol`;
+            timeInfo.textContent = `זמן: ${animationTime.toFixed(1)}s`;
+        }
+
+        // אירועי עכבר
+        function onMouseDown(event) {
+            isMouseDown = true;
+            mouseX = event.clientX;
+            mouseY = event.clientY;
+        }
+
+        function onMouseMove(event) {
+            if (!isMouseDown) return;
+            
+            const deltaX = event.clientX - mouseX;
+            const deltaY = event.clientY - mouseY;
+            
+            // סיבוב החלבון
+            const rotationSpeed = 0.01;
+            protein.forEach(particle => {
+                particle.rotateY(deltaX * rotationSpeed);
+                particle.rotateX(deltaY * rotationSpeed);
+            });
+            
+            mouseX = event.clientX;
+            mouseY = event.clientY;
+        }
+
+        function onMouseUp() {
+            isMouseDown = false;
+        }
+
+        function onWheel(event) {
+            event.preventDefault();
+            const zoomSpeed = 0.1;
+            camera.position.z += event.deltaY * zoomSpeed;
+            camera.position.z = Math.max(10, Math.min(200, camera.position.z));
+        }
+
+        // פונקציות UI
+        function toggleAnimation() {
+            isAnimating = !isAnimating;
+            document.getElementById('playPauseBtn').textContent = isAnimating ? '⏸ עצור' : '▶ התחל אנימציה';
+        }
+
+        function resetProtein() {
+            animationTime = 0;
+            isAnimating = false;
+            document.getElementById('playPauseBtn').textContent = '▶ התחל אנימציה';
+            createProtein(parseInt(document.getElementById('aminoAcidCount').value), currentStructure);
+        }
+
+        function randomProtein() {
+            const count = 20 + Math.floor(Math.random() * 80);
+            document.getElementById('aminoAcidCount').value = count;
+            createProtein(count, 'random');
+        }
+
+        // התאמה לגודל חלון
+        function onWindowResize() {
+            const container = document.querySelector('.canvas-container');
+            camera.aspect = container.clientWidth / container.clientHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(container.clientWidth, container.clientHeight);
+        }
+
+        // לולאת אנימציה ראשית
+        let lastTime = 0;
+        function animate(currentTime) {
+            requestAnimationFrame(animate);
+            
+            const deltaTime = (currentTime - lastTime) / 1000;
+            lastTime = currentTime;
+            
+            // סיבוב אוטומטי קל
+            if (!isMouseDown) {
+                protein.forEach(particle => {
+                    particle.rotation.y += 0.001;
+                });
+            }
+            
+            animateFolding(deltaTime);
+            
+            // עדכון מצלמה (סיבוב אוטומטי)
+            if (!isMouseDown && !isAnimating) {
+                const time = currentTime / 1000;
+                camera.position.x = Math.sin(time * 0.1) * 50;
+                camera.position.z = Math.cos(time * 0.1) * 50;
+                camera.lookAt(0, 0, 0);
+            }
+            
+            renderer.render(scene, camera);
+        }
+
+        // התחלה
+        init();
+    </script>
+</body>
+</html>

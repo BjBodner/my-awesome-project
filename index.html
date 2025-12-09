@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>אינדקס סדנאות - המכון הביולוגי</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 60px 40px;
+            text-align: center;
+        }
+
+        header h1 {
+            font-size: 3em;
+            margin-bottom: 15px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        header p {
+            font-size: 1.3em;
+            opacity: 0.95;
+            margin-top: 10px;
+        }
+
+        .content {
+            padding: 50px 40px;
+        }
+
+        .intro {
+            text-align: center;
+            margin-bottom: 50px;
+            padding: 30px;
+            background: #f8f9fa;
+            border-radius: 15px;
+            border-right: 5px solid #667eea;
+        }
+
+        .intro h2 {
+            color: #667eea;
+            font-size: 2em;
+            margin-bottom: 15px;
+        }
+
+        .intro p {
+            font-size: 1.1em;
+            line-height: 1.8;
+            color: #666;
+        }
+
+        .projects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            margin-top: 40px;
+        }
+
+        .project-card {
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            border: 2px solid transparent;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .project-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 5px;
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s ease;
+        }
+
+        .project-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.15);
+            border-color: #667eea;
+        }
+
+        .project-card:hover::before {
+            width: 100%;
+            opacity: 0.05;
+        }
+
+        .project-icon {
+            font-size: 3.5em;
+            margin-bottom: 20px;
+            display: block;
+            text-align: center;
+        }
+
+        .project-title {
+            font-size: 1.8em;
+            color: #667eea;
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+
+        .project-description {
+            color: #666;
+            line-height: 1.8;
+            margin-bottom: 20px;
+            font-size: 1.05em;
+        }
+
+        .project-features {
+            list-style: none;
+            margin-bottom: 25px;
+        }
+
+        .project-features li {
+            padding: 8px 0;
+            color: #555;
+            font-size: 0.95em;
+            padding-right: 25px;
+            position: relative;
+        }
+
+        .project-features li::before {
+            content: '✓';
+            position: absolute;
+            right: 0;
+            color: #48bb78;
+            font-weight: bold;
+            font-size: 1.2em;
+        }
+
+        .project-link {
+            display: inline-block;
+            width: 100%;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            text-decoration: none;
+            border-radius: 10px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        }
+
+        .project-link:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .project-link:active {
+            transform: translateY(0);
+        }
+
+        .footer {
+            background: #2d3748;
+            color: white;
+            text-align: center;
+            padding: 40px;
+            margin-top: 50px;
+        }
+
+        .footer p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .project-card {
+            animation: fadeInUp 0.6s ease forwards;
+            opacity: 0;
+        }
+
+        .project-card:nth-child(1) { animation-delay: 0.1s; }
+        .project-card:nth-child(2) { animation-delay: 0.2s; }
+        .project-card:nth-child(3) { animation-delay: 0.3s; }
+        .project-card:nth-child(4) { animation-delay: 0.4s; }
+
+        @media (max-width: 768px) {
+            header h1 {
+                font-size: 2em;
+            }
+
+            .projects-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .content {
+                padding: 30px 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>📚 סדנאות המכון הביולוגי</h1>
+            <p>אוסף מדריכים אינטראקטיביים וכלים ויזואליים</p>
+        </header>
+
+        <div class="content">
+            <div class="intro">
+                <h2>ברוכים הבאים!</h2>
+                <p>בדף זה תוכלו למצוא אוסף של מדריכים אינטראקטיביים וכלים ויזואליים שפותחו עבור הסדנאות במכון הביולוגי. כל קישור יוביל אתכם למדריך או כלי שיעזור לכם להבין נושאים שונים בתחומי הטכנולוגיה, מדעי המחשב וביולוגיה.</p>
+            </div>
+
+            <div class="projects-grid">
+                <!-- Git & GitHub -->
+                <div class="project-card">
+                    <span class="project-icon">🐱</span>
+                    <h3 class="project-title">Git ו-GitHub</h3>
+                    <p class="project-description">
+                        מדריך מקיף ואינטראקטיבי להבנת מערכת ניהול הגרסאות Git ושירות האירוח GitHub. למדו את היסודות, הפקודות הנפוצות ותהליכי העבודה.
+                    </p>
+                    <ul class="project-features">
+                        <li>הסבר על מושגים מרכזיים</li>
+                        <li>דמו אינטראקטיבי</li>
+                        <li>תהליך עבודה טיפוסי</li>
+                        <li>פקודות נפוצות</li>
+                    </ul>
+                    <a href="git_github_explained.html" class="project-link">פתח מדריך →</a>
+                </div>
+
+                <!-- Israeli Stocks Tracker -->
+                <div class="project-card">
+                    <span class="project-icon">📈</span>
+                    <h3 class="project-title">מעקב מניות ישראליות</h3>
+                    <p class="project-description">
+                        מערכת מעקב אינטראקטיבית למניות הבורסה בתל אביב. צפו במחירים בזמן אמת, גרפים מתעדכנים וסטטיסטיקות מפורטות.
+                    </p>
+                    <ul class="project-features">
+                        <li>מעקב בזמן אמת</li>
+                        <li>גרפים אינטראקטיביים</li>
+                        <li>חיפוש וסינון</li>
+                        <li>סטטיסטיקות מפורטות</li>
+                    </ul>
+                    <a href="israeli_stocks_tracker.html" class="project-link">פתח מעקב מניות →</a>
+                </div>
+
+                <!-- Machine Learning Visualization -->
+                <div class="project-card">
+                    <span class="project-icon">🤖</span>
+                    <h3 class="project-title">ויזואליזציה של למידה מכונה</h3>
+                    <p class="project-description">
+                        כלי ויזואלי אינטראקטיבי להבנת מושגי יסוד בלמידה מכונה. צפו באלגוריתמים בפעולה, הבנו כיצד מודלים לומדים וצפו בתוצאות בזמן אמת.
+                    </p>
+                    <ul class="project-features">
+                        <li>ויזואליזציה אינטראקטיבית</li>
+                        <li>הדגמת אלגוריתמים</li>
+                        <li>ניסויים בזמן אמת</li>
+                        <li>הסברים מפורטים</li>
+                    </ul>
+                    <a href="machine_learning_visualization.html" class="project-link">פתח כלי ויזואליזציה →</a>
+                </div>
+
+                <!-- Protein Folding Visualization -->
+                <div class="project-card">
+                    <span class="project-icon">🧬</span>
+                    <h3 class="project-title">ויזואליזציה של קיפול חלבונים</h3>
+                    <p class="project-description">
+                        כלי מתקדם להבנת תהליך קיפול החלבונים. צפו במבנים תלת-ממדיים, הבנו את המכניקה של הקיפול וחקרו את המבנה המולקולרי.
+                    </p>
+                    <ul class="project-features">
+                        <li>ויזואליזציה תלת-ממדית</li>
+                        <li>סימולציה אינטראקטיבית</li>
+                        <li>מבנים מולקולריים</li>
+                        <li>הסברים מדעיים</li>
+                    </ul>
+                    <a href="protein_folding_visualization.html" class="project-link">פתח ויזואליזציה →</a>
+                </div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>🎓 כל המדריכים והכלים פותחו עבור סדנאות המכון הביולוגי</p>
+            <p style="margin-top: 10px; opacity: 0.8;">נהנו מהלמידה!</p>
+        </div>
+    </div>
+
+    <script>
+        // אנימציה של כרטיסים בעת טעינת הדף
+        document.addEventListener('DOMContentLoaded', function() {
+            const cards = document.querySelectorAll('.project-card');
+            cards.forEach((card, index) => {
+                setTimeout(() => {
+                    card.style.opacity = '1';
+                }, index * 100);
+            });
+        });
+
+        // אפקט hover משופר
+        document.querySelectorAll('.project-card').forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.transform = 'translateY(-8px) scale(1.02)';
+            });
+            
+            card.addEventListener('mouseleave', function() {
+                this.style.transform = 'translateY(0) scale(1)';
+            });
+        });
+    </script>
+</body>
+</html>
+

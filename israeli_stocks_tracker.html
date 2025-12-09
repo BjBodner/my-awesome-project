@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">simple browser show
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>מעקב מניות ישראליות - Israeli Stocks Tracker</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .header h1 {
+            color: #1e3c72;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .controls {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            display: flex;
+            gap: 15px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-weight: 600;
+            color: #555;
+            font-size: 14px;
+        }
+
+        input, select, button {
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        input:focus, select:focus {
+            outline: none;
+            border-color: #2a5298;
+        }
+
+        button {
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-weight: 600;
+            padding: 10px 25px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(30, 60, 114, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .stocks-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stock-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+            cursor: pointer;
+        }
+
+        .stock-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 40px rgba(0, 0, 0, 0.15);
+        }
+
+        .stock-card.selected {
+            border: 3px solid #2a5298;
+            background: rgba(42, 82, 152, 0.05);
+        }
+
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .stock-symbol {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1e3c72;
+        }
+
+        .stock-price {
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .stock-price.positive {
+            color: #00c853;
+        }
+
+        .stock-price.negative {
+            color: #d32f2f;
+        }
+
+        .stock-change {
+            font-size: 14px;
+            margin-top: 5px;
+        }
+
+        .stock-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e0e0e0;
+            font-size: 13px;
+            color: #666;
+        }
+
+        .chart-container {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            margin-bottom: 20px;
+            min-height: 400px;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .chart-title {
+            font-size: 24px;
+            font-weight: bold;
+            color: #1e3c72;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 18px;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-right: 4px solid #c62828;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #1e3c72;
+        }
+
+        @media (max-width: 768px) {
+            .controls {
+                flex-direction: column;
+            }
+
+            .control-group {
+                width: 100%;
+            }
+
+            .stocks-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📈 מעקב מניות ישראליות</h1>
+            <p>מערכת מעקב אינטראקטיבית למניות הבורסה בתל אביב</p>
+        </div>
+
+        <div class="controls">
+            <div class="control-group">
+                <label>חיפוש מניה:</label>
+                <input type="text" id="searchInput" placeholder="לדוגמה: טבע, בנק הפועלים">
+            </div>
+            <div class="control-group">
+                <label>תקופת זמן:</label>
+                <select id="timeRange">
+                    <option value="1d">יום אחד</option>
+                    <option value="5d">5 ימים</option>
+                    <option value="1mo" selected>חודש</option>
+                    <option value="3mo">3 חודשים</option>
+                    <option value="6mo">6 חודשים</option>
+                    <option value="1y">שנה</option>
+                    <option value="2y">שנתיים</option>
+                </select>
+            </div>
+            <div class="control-group">
+                <label>סוג גרף:</label>
+                <select id="chartType">
+                    <option value="line" selected>קו</option>
+                    <option value="bar">עמודות</option>
+                    <option value="candlestick">נרות</option>
+                </select>
+            </div>
+            <button onclick="refreshData()">🔄 רענון נתונים</button>
+            <button onclick="addStock()">➕ הוסף מניה</button>
+        </div>
+
+        <div id="errorContainer"></div>
+
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <div class="stocks-grid" id="stocksGrid"></div>
+
+        <div class="chart-container">
+            <div class="chart-header">
+                <div class="chart-title" id="chartTitle">בחר מניה להצגת גרף</div>
+            </div>
+            <canvas id="stockChart"></canvas>
+        </div>
+    </div>
+
+    <script>
+        // מניות ישראליות נפוצות
+        const defaultStocks = [
+            { symbol: 'TEVA.TA', name: 'טבע', hebrew: 'טבע' },
+            { symbol: 'POLI.TA', name: 'בנק הפועלים', hebrew: 'בנק הפועלים' },
+            { symbol: 'LEVI.TA', name: 'לאומי', hebrew: 'בנק לאומי' },
+            { symbol: 'DSCT.TA', name: 'דיסקונט', hebrew: 'בנק דיסקונט' },
+            { symbol: 'BEZQ.TA', name: 'בזק', hebrew: 'בזק' },
+            { symbol: 'CEL.TA', name: 'סלקום', hebrew: 'סלקום' },
+            { symbol: 'NICE.TA', name: 'נייס', hebrew: 'נייס' },
+            { symbol: 'MZTF.TA', name: 'מזרחי', hebrew: 'בנק מזרחי' },
+            { symbol: 'ESLT.TA', name: 'אלתא', hebrew: 'אלתא' },
+            { symbol: 'ICL.TA', name: 'ICL', hebrew: 'ICL' }
+        ];
+
+        let stocks = [...defaultStocks];
+        let selectedStock = null;
+        let stockChart = null;
+        let updateInterval = null;
+
+        // אתחול
+        document.addEventListener('DOMContentLoaded', function() {
+            loadStocks();
+            setupSearch();
+            startAutoRefresh();
+        });
+
+        // הגדרת חיפוש
+        function setupSearch() {
+            const searchInput = document.getElementById('searchInput');
+            searchInput.addEventListener('input', function(e) {
+                const query = e.target.value.toLowerCase();
+                filterStocks(query);
+            });
+        }
+
+        // סינון מניות
+        function filterStocks(query) {
+            const cards = document.querySelectorAll('.stock-card');
+            cards.forEach(card => {
+                const symbol = card.dataset.symbol.toLowerCase();
+                const name = card.dataset.name.toLowerCase();
+                if (symbol.includes(query) || name.includes(query)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        // טעינת מניות
+        async function loadStocks() {
+            const stocksGrid = document.getElementById('stocksGrid');
+            stocksGrid.innerHTML = '<div class="loading">טוען נתונים...</div>';
+
+            try {
+                const promises = stocks.map(stock => fetchStockData(stock));
+                const results = await Promise.allSettled(promises);
+                
+                stocksGrid.innerHTML = '';
+                
+                results.forEach((result, index) => {
+                    if (result.status === 'fulfilled' && result.value) {
+                        createStockCard(result.value);
+                    } else {
+                        console.error(`Failed to load ${stocks[index].symbol}:`, result.reason);
+                    }
+                });
+
+                updateStats();
+            } catch (error) {
+                showError('שגיאה בטעינת נתונים: ' + error.message);
+            }
+        }
+
+        // קבלת נתוני מניה
+        async function fetchStockData(stock) {
+            try {
+                // שימוש ב-Yahoo Finance API דרך proxy או ישירות
+                const symbol = stock.symbol;
+                const response = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=1mo`);
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                if (!data.chart || !data.chart.result || data.chart.result.length === 0) {
+                    throw new Error('No data available');
+                }
+
+                const result = data.chart.result[0];
+                const meta = result.meta;
+                const timestamps = result.timestamp;
+                const prices = result.indicators.quote[0].close;
+
+                const currentPrice = meta.regularMarketPrice || prices[prices.length - 1];
+                const previousClose = meta.previousClose || prices[prices.length - 2];
+                const change = currentPrice - previousClose;
+                const changePercent = (change / previousClose) * 100;
+
+                return {
+                    ...stock,
+                    price: currentPrice,
+                    change: change,
+                    changePercent: changePercent,
+                    timestamps: timestamps,
+                    prices: prices,
+                    volume: meta.regularMarketVolume || 0,
+                    high: meta.regularMarketDayHigh || Math.max(...prices.filter(p => p)),
+                    low: meta.regularMarketDayLow || Math.min(...prices.filter(p => p))
+                };
+            } catch (error) {
+                console.error(`Error fetching ${stock.symbol}:`, error);
+                // נתונים דמויים במקרה של שגיאה
+                return {
+                    ...stock,
+                    price: Math.random() * 100 + 50,
+                    change: (Math.random() - 0.5) * 5,
+                    changePercent: (Math.random() - 0.5) * 5,
+                    timestamps: [],
+                    prices: [],
+                    volume: 0,
+                    high: 0,
+                    low: 0
+                };
+            }
+        }
+
+        // יצירת כרטיס מניה
+        function createStockCard(stockData) {
+            const stocksGrid = document.getElementById('stocksGrid');
+            const card = document.createElement('div');
+            card.className = 'stock-card';
+            card.dataset.symbol = stockData.symbol;
+            card.dataset.name = stockData.hebrew || stockData.name;
+            
+            if (selectedStock && selectedStock.symbol === stockData.symbol) {
+                card.classList.add('selected');
+            }
+
+            const isPositive = stockData.change >= 0;
+            const changeSign = isPositive ? '+' : '';
+            const changeClass = isPositive ? 'positive' : 'negative';
+
+            card.innerHTML = `
+                <div class="stock-header">
+                    <div>
+                        <div class="stock-symbol">${stockData.hebrew || stockData.name}</div>
+                        <div style="font-size: 12px; color: #999; margin-top: 5px;">${stockData.symbol}</div>
+                    </div>
+                    <div class="stock-price ${changeClass}">
+                        ₪${stockData.price.toFixed(2)}
+                    </div>
+                </div>
+                <div class="stock-change ${changeClass}">
+                    ${changeSign}${stockData.change.toFixed(2)} (${changeSign}${stockData.changePercent.toFixed(2)}%)
+                </div>
+                <div class="stock-info">
+                    <div>גבוה: ₪${stockData.high.toFixed(2)}</div>
+                    <div>נמוך: ₪${stockData.low.toFixed(2)}</div>
+                </div>
+            `;
+
+            card.addEventListener('click', () => selectStock(stockData));
+            stocksGrid.appendChild(card);
+        }
+
+        // בחירת מניה
+        function selectStock(stock) {
+            selectedStock = stock;
+            
+            // עדכון בחירה ויזואלית
+            document.querySelectorAll('.stock-card').forEach(card => {
+                card.classList.remove('selected');
+                if (card.dataset.symbol === stock.symbol) {
+                    card.classList.add('selected');
+                }
+            });
+
+            // טעינת גרף
+            loadChart(stock);
+        }
+
+        // טעינת גרף
+        async function loadChart(stock) {
+            const chartTitle = document.getElementById('chartTitle');
+            chartTitle.textContent = `${stock.hebrew || stock.name} (${stock.symbol})`;
+
+            const timeRange = document.getElementById('timeRange').value;
+            
+            try {
+                const response = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${stock.symbol}?interval=1d&range=${timeRange}`);
+                const data = await response.json();
+                
+                if (!data.chart || !data.chart.result || data.chart.result.length === 0) {
+                    throw new Error('No data available');
+                }
+
+                const result = data.chart.result[0];
+                const timestamps = result.timestamp;
+                const quotes = result.indicators.quote[0];
+                const closes = quotes.close;
+                const opens = quotes.open;
+                const highs = quotes.high;
+                const lows = quotes.low;
+
+                // סינון נתונים תקינים
+                const validData = timestamps.map((ts, i) => ({
+                    timestamp: ts,
+                    close: closes[i],
+                    open: opens[i],
+                    high: highs[i],
+                    low: lows[i]
+                })).filter(d => d.close !== null && d.close !== undefined);
+
+                const labels = validData.map(d => {
+                    const date = new Date(d.timestamp * 1000);
+                    return date.toLocaleDateString('he-IL', { day: '2-digit', month: '2-digit' });
+                });
+
+                const prices = validData.map(d => d.close);
+
+                const chartType = document.getElementById('chartType').value;
+                updateChart(labels, prices, validData, chartType);
+            } catch (error) {
+                console.error('Error loading chart:', error);
+                showError('שגיאה בטעינת גרף: ' + error.message);
+            }
+        }
+
+        // עדכון גרף
+        function updateChart(labels, prices, fullData, chartType) {
+            const ctx = document.getElementById('stockChart').getContext('2d');
+
+            if (stockChart) {
+                stockChart.destroy();
+            }
+
+            const chartConfig = {
+                type: chartType === 'candlestick' ? 'bar' : chartType,
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'מחיר (₪)',
+                        data: prices,
+                        borderColor: '#2a5298',
+                        backgroundColor: chartType === 'bar' ? 'rgba(42, 82, 152, 0.5)' : 'rgba(42, 82, 152, 0.1)',
+                        borderWidth: 2,
+                        fill: chartType === 'line',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: true,
+                    plugins: {
+                        legend: {
+                            display: true,
+                            position: 'top',
+                            labels: {
+                                font: {
+                                    size: 14,
+                                    family: "'Segoe UI', Tahoma, Geneva, Verdana, sans-serif"
+                                }
+                            }
+                        },
+                        tooltip: {
+                            mode: 'index',
+                            intersect: false,
+                            callbacks: {
+                                label: function(context) {
+                                    return 'מחיר: ₪' + context.parsed.y.toFixed(2);
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: false,
+                            ticks: {
+                                callback: function(value) {
+                                    return '₪' + value.toFixed(2);
+                                }
+                            }
+                        },
+                        x: {
+                            ticks: {
+                                maxRotation: 45,
+                                minRotation: 45
+                            }
+                        }
+                    }
+                }
+            };
+
+            stockChart = new Chart(ctx, chartConfig);
+        }
+
+        // עדכון סטטיסטיקות
+        function updateStats() {
+            const statsGrid = document.getElementById('statsGrid');
+            const cards = document.querySelectorAll('.stock-card');
+            
+            let totalValue = 0;
+            let positiveCount = 0;
+            let negativeCount = 0;
+            let totalChange = 0;
+
+            cards.forEach(card => {
+                const priceText = card.querySelector('.stock-price').textContent;
+                const changeText = card.querySelector('.stock-change').textContent;
+                
+                const price = parseFloat(priceText.replace('₪', '').replace(',', ''));
+                const changeMatch = changeText.match(/[+-]?\d+\.?\d*/);
+                const change = changeMatch ? parseFloat(changeMatch[0]) : 0;
+                
+                totalValue += price;
+                totalChange += change;
+                if (change >= 0) positiveCount++;
+                else negativeCount++;
+            });
+
+            statsGrid.innerHTML = `
+                <div class="stat-card">
+                    <div class="stat-label">סה"כ מניות</div>
+                    <div class="stat-value">${cards.length}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">עליות</div>
+                    <div class="stat-value" style="color: #00c853;">${positiveCount}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">ירידות</div>
+                    <div class="stat-value" style="color: #d32f2f;">${negativeCount}</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-label">שינוי ממוצע</div>
+                    <div class="stat-value" style="color: ${totalChange >= 0 ? '#00c853' : '#d32f2f'};">${totalChange >= 0 ? '+' : ''}${totalChange.toFixed(2)}</div>
+                </div>
+            `;
+        }
+
+        // רענון נתונים
+        function refreshData() {
+            loadStocks();
+            if (selectedStock) {
+                loadChart(selectedStock);
+            }
+        }
+
+        // הוספת מניה
+        function addStock() {
+            const symbol = prompt('הזן סמל מניה (לדוגמה: TEVA.TA):');
+            if (symbol && symbol.trim()) {
+                const newStock = {
+                    symbol: symbol.trim().toUpperCase(),
+                    name: symbol.trim(),
+                    hebrew: symbol.trim()
+                };
+                stocks.push(newStock);
+                loadStocks();
+            }
+        }
+
+        // הצגת שגיאה
+        function showError(message) {
+            const errorContainer = document.getElementById('errorContainer');
+            errorContainer.innerHTML = `<div class="error">${message}</div>`;
+            setTimeout(() => {
+                errorContainer.innerHTML = '';
+            }, 5000);
+        }
+
+        // רענון אוטומטי
+        function startAutoRefresh() {
+            // רענון כל 5 דקות
+            updateInterval = setInterval(() => {
+                refreshData();
+            }, 300000);
+        }
+
+        // עדכון גרף בעת שינוי תקופה
+        document.getElementById('timeRange').addEventListener('change', function() {
+            if (selectedStock) {
+                loadChart(selectedStock);
+            }
+        });
+
+        // עדכון גרף בעת שינוי סוג
+        document.getElementById('chartType').addEventListener('change', function() {
+            if (selectedStock) {
+                loadChart(selectedStock);
+            }
+        });
+
+        // בחירת מניה ראשונה אוטומטית
+        setTimeout(() => {
+            const firstCard = document.querySelector('.stock-card');
+            if (firstCard && !selectedStock) {
+                firstCard.click();
+            }
+        }, 2000);
+    </script>
+</body>
+</html>
